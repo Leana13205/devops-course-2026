@@ -1,0 +1,53 @@
+---
+- name: Stage authenticated image archive when supplied
+  when: app_image_archive is defined
+  block:
+    - name: Allocate temporary archive path
+      ansible.builtin.tempfile:
+        state: file
+        suffix: .tar
+      register: image_archive
+
+    - name: Copy image artifact to managed server
+      ansible.builtin.copy:
+        src: "{{ app_image_archive }}"
+        dest: "{{ image_archive.path }}"
+        mode: '0600'
+
+    - name: Load image with the published commit tag
+      community.docker.docker_image:
+        name: "{{ app_image }}"
+        tag: "{{ app_tag }}"
+        source: load
+        load_path: "{{ image_archive.path }}"
+        state: present
+  always:
+    - name: Remove temporary archive
+      ansible.builtin.file:
+        path: "{{ image_archive.path }}"
+        state: absent
+
+- name: Pull reviewed application image if missing
+  community.docker.docker_image:
+    name: "{{ app_image }}"
+    tag: "{{ app_tag }}"
+    source: pull
+    state: present
+
+- name: Run application container
+  community.docker.docker_container:
+    name: "{{ app_container_name }}"
+    image: "{{ app_image }}:{{ app_tag }}"
+    state: started
+    restart_policy: unless-stopped
+    published_ports:
+      - "127.0.0.1:{{ app_host_port }}:{{ app_internal_port }}"
+
+- name: Wait for application health
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ app_host_port }}/health"
+    return_content: true
+  register: result
+  retries: 10
+  delay: 2
+  until: result.status | default(0) == 200 and result.json.status | default('') == 'ok'
