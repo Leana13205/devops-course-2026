@@ -1,0 +1,59 @@
+name: devops-monitoring
+services:
+  prometheus:
+    image: prom/prometheus:v3.13.5
+    network_mode: host
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --web.listen-address=127.0.0.1:9090
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    restart: unless-stopped
+  grafana:
+    image: grafana/grafana:13.2.4-ubuntu
+    network_mode: host
+    environment:
+      GF_SERVER_HTTP_ADDR: '127.0.0.1'
+      GF_SERVER_HTTP_PORT: '3000'
+      GF_AUTH_ANONYMOUS_ENABLED: 'false'
+      GF_SECURITY_ADMIN_PASSWORD__FILE: /run/secrets/grafana_password
+    secrets: [grafana_password]
+    volumes:
+      - ./datasources.yml:/etc/grafana/provisioning/datasources/lab.yml:ro
+      - grafana-data:/var/lib/grafana
+    restart: unless-stopped
+  node-exporter:
+    image: quay.io/prometheus/node-exporter:v1.10.2
+    network_mode: host
+    pid: host
+    command: ['--path.rootfs=/host','--web.listen-address=127.0.0.1:9100']
+    volumes:
+      - /:/host:ro
+    restart: unless-stopped
+  cadvisor:
+    image: ghcr.io/google/cadvisor:v0.60.4
+    network_mode: host
+    cgroup: host
+    privileged: true
+    command: ['--listen_ip=127.0.0.1','--port=18080','--docker_only=true']
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker:/var/lib/docker:ro
+      - /dev/disk:/dev/disk:ro
+    restart: unless-stopped
+  demo:
+    image: python:3.12-slim
+    command: ['python','-c','import time; time.sleep(3600000)']
+    mem_limit: 192m
+    cpus: 1.0
+volumes:
+  prometheus-data:
+  grafana-data:
+secrets:
+  grafana_password:
+    file: ./grafana.password
+
