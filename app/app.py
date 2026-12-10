@@ -29,4 +29,4 @@ def index():
             cursor.execute("INSERT INTO visits DEFAULT VALUES")
             cursor.execute("SELECT COUNT(*) FROM visits")
             visits = cursor.fetchone()[0]
-    return f"Hello from Docker! Visits: {visits}\n"
+    return f"Hello from Docker, Lebedeva! Visits: {visits}\n"
