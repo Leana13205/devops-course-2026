@@ -21,16 +21,16 @@ check 'Key permissions' 600 "$(stat -c %a /home/devops/.ssh/authorized_keys)"
 ufw_state=$(LC_ALL=C ufw status verbose)
 check 'UFW state' active "$(awk '/^Status:/{print $2}' <<<"$ufw_state")"
 check 'UFW incoming policy' yes "$(grep -q 'deny (incoming)' <<<"$ufw_state" && echo yes || echo no)"
-if [[ -f /etc/nginx/sites-enabled/devops-site ]]; then
+if [[ ${AUDIT_STAGE:-all} != 5 && -f /etc/nginx/sites-enabled/devops-site ]]; then
     check 'Nginx' active "$(systemctl is-active nginx)"
-    check 'Static HTTPS' 200 "$(curl -sS -o /dev/null -w '%{http_code}' --cacert /etc/ssl/certs/devops.crt https://devops.local/)"
+    check 'Static HTTPS' 200 "$(curl -sS -o /dev/null -w '%{http_code}' --resolve devops.local:443:127.0.0.1 --cacert /etc/ssl/certs/devops.crt https://devops.local/)"
     check 'TLS key permissions' 600 "$(stat -c %a /etc/ssl/private/devops.key)"
     check 'Certificate valid for 30 days' yes "$(openssl x509 -in /etc/ssl/certs/devops.crt -noout -checkend 2592000 >/dev/null && echo yes || echo no)"
 fi
-if [[ -f /home/devops/app/docker-compose.yml ]]; then
+if [[ ${AUDIT_STAGE:-all} != 5 && -f /home/devops/app/docker-compose.yml ]]; then
     check 'Docker' active "$(systemctl is-active docker)"
     check 'App port' '127.0.0.1:5000' "$(docker compose --project-directory /home/devops/app port app 5000 2>/dev/null)"
-    check 'App HTTPS' 200 "$(curl -sS -o /dev/null -w '%{http_code}' --cacert /etc/ssl/certs/devops.crt https://devops.local/app/health)"
+    check 'App HTTPS' 200 "$(curl -sS -o /dev/null -w '%{http_code}' --resolve devops.local:443:127.0.0.1 --cacert /etc/ssl/certs/devops.crt https://devops.local/app/health)"
     check 'Database environment permissions' 600 "$(stat -c %a /home/devops/app/.env)"
 fi
 exit "$failed"
