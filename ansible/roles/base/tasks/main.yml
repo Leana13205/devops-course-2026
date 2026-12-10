@@ -1,0 +1,20 @@
+---
+- name: Assert Ubuntu lab platform
+  ansible.builtin.assert:
+    that:
+      - ansible_distribution == 'Ubuntu'
+      - ansible_distribution_version is version('24.04', '==')
+      - ansible_architecture == 'x86_64'
+
+- name: Install base packages and Docker module dependencies
+  ansible.builtin.apt:
+    name: [ca-certificates, curl, openssh-server, ufw, python3-requests, docker.io, nginx]
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Ensure Docker is enabled and started
+  ansible.builtin.service:
+    name: docker
+    state: started
+    enabled: true

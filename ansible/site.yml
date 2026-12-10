@@ -1,0 +1,9 @@
+---
+- name: Configure and deploy the Ubuntu lab
+  hosts: vm
+  become: true
+  roles:
+    - base
+    - ssh
+    - nginx
+    - app

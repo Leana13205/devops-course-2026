@@ -1,0 +1,7 @@
+---
+app_image: ghcr.io/leana13205/devops-ci-app
+app_tag: "5eeb1a9578b28196b6cffbefbc53ef99c9374e17"
+app_container_name: devops-ci-app
+app_host_port: 5002
+app_internal_port: 5000
+web_port: 8081
