@@ -7,3 +7,7 @@ UFW запрещает входящий трафик по умолчанию и 
 На Windows для проверок веб-ресурсов имя разрешается через curl --resolve.
 
 Аудит запускается на сервере: sudo bash scripts/audit.sh
+
+## Веб-сайт
+
+Nginx перенаправляет HTTP на HTTPS. Сертификат с SAN devops.local передаётся curl через --cacert. Статические файлы размещены в /var/www/devops-site. Доставка выполняется через scripts/deploy.sh с пробным запуском.
